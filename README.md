@@ -94,7 +94,7 @@ python experiments/stretch_vanishing.py  # -> results/stretch_vanishing.png/.jso
 
 ## Report
 
-`report/report.pdf` (4 pages + an appendix on mishaps and fixes), built from `report/report.md`:
+`report/report.pdf` (4 pages + Appendix A: full gradient derivation, Appendix B: mishaps and fixes), built from `report/report.md`:
 
 ```bash
 cd report && pandoc report.md -o report.pdf --pdf-engine=pdflatex --resource-path=.:.. \
@@ -106,7 +106,7 @@ cd report && pandoc report.md -o report.pdf --pdf-engine=pdflatex --resource-pat
 - [x] Phase 0 — setup, seeding helpers
 - [x] Phase 1 — data loading, preprocessing, split, batching
 - [x] Phase 2 — layers (Linear, ReLU, Sigmoid, Dropout, Softmax+CE, Sequential with L2)
-- [x] Phase 3 — gradient derivation (report §2; equation refs in `nn/layers.py`)
+- [x] Phase 3 — gradient derivation (report §2 summary, full derivation in Appendix A; equation refs in `nn/layers.py`)
 - [x] Phase 4 — numerical gradient check
 - [x] Phase 5–7 — model/init, SGD/Adam, training loop with best-val checkpoint
 - [x] Phase 8 — experiments E1–E4

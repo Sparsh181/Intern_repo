@@ -43,21 +43,21 @@ $p_i$. The forward pass computes $\log p$ with the log-sum-exp trick
 $\partial L/\partial W = h^\top\delta$, $\partial L/\partial b = \sum_n \delta_n$, and
 $\partial L/\partial h = \delta W^\top$.
 
-**(Eq.5) ReLU** $a=\max(0,u)$: $\partial L/\partial u = \partial L/\partial a \odot \mathbb{1}[u>0]$,
+**(Eq.5) ReLU** $a=\max(0,u)$: $\partial L/\partial u = \partial L/\partial a \odot \mathbf{1}[u>0]$,
 taking the subgradient 0 at $u=0$.
 
 **(Eq.6) Full backward pass** for $h_1=\text{ReLU}(XW_1+b_1)$,
 $h_2=\text{ReLU}(h_1W_2+b_2)$ and $z=h_2W_3+b_3$:
 $$\delta_3=\tfrac{1}{N}(P-Y),\quad \nabla W_3=h_2^\top\delta_3;\qquad
-\delta_2=(\delta_3W_3^\top)\odot\mathbb{1}[h_2>0],\quad \nabla W_2=h_1^\top\delta_2;$$
-$$\delta_1=(\delta_2W_2^\top)\odot\mathbb{1}[h_1>0],\quad \nabla W_1=X^\top\delta_1;\qquad
+\delta_2=(\delta_3W_3^\top)\odot\mathbf{1}[h_2>0],\quad \nabla W_2=h_1^\top\delta_2;$$
+$$\delta_1=(\delta_2W_2^\top)\odot\mathbf{1}[h_1>0],\quad \nabla W_1=X^\top\delta_1;\qquad
 \nabla b_\ell=\textstyle\sum_n\delta_{\ell,n}.$$
 
 **(Eq.7) L2 penalty.** Adding $\frac{\lambda}{2}\sum_\ell\|W_\ell\|_F^2$ to the
 loss adds $\lambda W_\ell$ to $\nabla W_\ell$. Biases are not penalised.
 
 Each equation number appears as a comment on the line of `nn/layers.py`
-that implements it.
+that implements it. Appendix A gives the full step-by-step derivation.
 
 ## 3. Proof of correctness: numerical gradient check
 
@@ -238,10 +238,135 @@ saturated.
 
 \newpage
 
-## Appendix: what went wrong and how it was fixed
+## Appendix A: full gradient derivation (Phase 3)
 
-This appendix records every mishap from the build. It is outside the 4-page main
-report.
+This appendix derives every gradient the code uses, step by step. §2 lists the
+results, and each equation number matches a comment in `nn/layers.py`.
+
+**Shapes** for a mini-batch of $N$ images:
+
+| Symbol | Meaning | Shape |
+|---|---|---|
+| $X$ | input batch | $N\times784$ |
+| $W_1, b_1$ / $W_2, b_2$ / $W_3, b_3$ | weights, biases | $784\times256$, $256$ / $256\times128$, $128$ / $128\times10$, $10$ |
+| $u_1=XW_1+b_1,\ h_1=\text{ReLU}(u_1)$ | layer 1 pre-/post-activation | $N\times256$ |
+| $u_2=h_1W_2+b_2,\ h_2=\text{ReLU}(u_2)$ | layer 2 | $N\times128$ |
+| $Z=h_2W_3+b_3,\ P=\text{softmax}(Z)$ | logits, probabilities | $N\times10$ |
+| $Y$ | one-hot labels | $N\times10$ |
+
+Loss: $\mathcal{L} = \frac1N\sum_{n=1}^N L_n + \frac{\lambda}{2}\sum_\ell\|W_\ell\|_F^2$,
+with $L_n = -\sum_k Y_{nk}\log P_{nk}$. Throughout, $\delta$ denotes
+$\partial\mathcal{L}/\partial(\text{pre-activation})$, a matrix the same shape as
+that pre-activation.
+
+### A.1 Softmax Jacobian (Eq.1)
+
+For one sample, $p_i = e^{z_i}/S$ with $S=\sum_j e^{z_j}$, so $\partial S/\partial z_k = e^{z_k}$.
+By the quotient rule:
+$$\frac{\partial p_i}{\partial z_k}=\frac{\delta_{ik}e^{z_i}S - e^{z_i}e^{z_k}}{S^2}
+= p_i\delta_{ik} - p_ip_k = p_i(\delta_{ik}-p_k).$$
+The case $i=k$ gives $p_i(1-p_i)$, and $i\neq k$ gives $-p_ip_k$.
+
+**Shift invariance.** $\text{softmax}(z-c)=\text{softmax}(z)$ for any constant
+$c$, because $e^{-c}$ cancels between numerator and denominator. The code uses
+$c=\max_j z_j$, so every exponent is $\le 0$ and nothing overflows. The log of
+the softmax is computed as $\log p_i = (z_i-c) - \log\sum_j e^{z_j-c}$
+(log-sum-exp), which never takes $\log 0$.
+
+### A.2 Cross-entropy through the softmax (Eq.2, Eq.3)
+
+$L=-\sum_i y_i\log p_i$ gives $\partial L/\partial p_i = -y_i/p_i$. By the chain
+rule over every $p_i$ that depends on $z_k$:
+$$\frac{\partial L}{\partial z_k}=\sum_i\frac{\partial L}{\partial p_i}\frac{\partial p_i}{\partial z_k}
+=\sum_i\Big(-\frac{y_i}{p_i}\Big)p_i(\delta_{ik}-p_k)=-y_k+p_k\sum_i y_i=p_k-y_k,$$
+using $\sum_i y_i=1$ for a one-hot label. The $1/p_i$ cancels exactly, which is
+why fusing the two layers is numerically stable. Averaging over the batch
+divides each sample's gradient by $N$:
+$$\boxed{\ \delta_3=\frac{\partial\mathcal{L}}{\partial Z}=\frac1N(P-Y)\ }\qquad(N\times10)$$
+
+**Sanity value.** With all logits equal, $p_k=1/10$ and $L=\ln 10\approx2.303$,
+which a test checks.
+
+### A.3 Linear layer (Eq.4)
+
+Write $z_{nj}=\sum_i h_{ni}W_{ij}+b_j$ and let $\delta_{nj}=\partial\mathcal{L}/\partial z_{nj}$.
+Since $\partial z_{nj}/\partial W_{ij}=h_{ni}$, $\partial z_{nj}/\partial b_j=1$
+and $\partial z_{nj}/\partial h_{ni}=W_{ij}$:
+$$\frac{\partial\mathcal{L}}{\partial W_{ij}}=\sum_n h_{ni}\delta_{nj}\Rightarrow\nabla W=h^\top\delta,\qquad
+\frac{\partial\mathcal{L}}{\partial b_j}=\sum_n\delta_{nj}\Rightarrow\nabla b=\textstyle\sum_n\delta_n,\qquad
+\frac{\partial\mathcal{L}}{\partial h_{ni}}=\sum_j\delta_{nj}W_{ij}\Rightarrow\nabla h=\delta W^\top.$$
+Shapes check: $h^\top\delta$ is $(n_{in}\times N)(N\times n_{out})=n_{in}\times n_{out}$,
+the same shape as $W$. The sum over $n$ inside $h^\top\delta$ adds up the
+contributions from the whole batch; the $1/N$ is already in $\delta$.
+
+### A.4 ReLU (Eq.5)
+
+$a=\max(0,u)$ elementwise, so $\partial a/\partial u=\mathbf{1}[u>0]$, with the
+subgradient 0 at $u=0$. Because each output depends only on its own input, the
+Jacobian is diagonal and the backward pass is elementwise:
+$\nabla u=\nabla a\odot\mathbf{1}[u>0]$. Units with $u\le 0$ pass no gradient
+at all. That is also why zero initialisation fails (§4, E3).
+
+### A.5 Sigmoid (stretch experiment)
+
+$\sigma(u)=1/(1+e^{-u})$ gives $\sigma'(u)=e^{-u}/(1+e^{-u})^2=\sigma(u)(1-\sigma(u))$.
+The maximum is at $\sigma=\tfrac12$, so $\sigma'\le\tfrac14$. Each sigmoid layer
+therefore scales the backward signal by at most $\tfrac14\|W\|$. Over $L$
+layers that compounds to $(\tfrac14\|W\|)^L$, which is the vanishing gradient in
+§6. The code computes $\sigma(u)=\tfrac12(1+\tanh(u/2))$, the same function
+without overflow for large $|u|$.
+
+### A.6 Inverted dropout
+
+In training, $a=x\odot m$ with $m_i=\mathbf{1}[\text{keep}_i]/(1-p)$, where each
+unit is kept with probability $1-p$. Then
+$E[a_i]=(1-p)\cdot x_i/(1-p)=x_i$, so evaluation can use $a=x$ unchanged. The
+mask is a constant in the backward pass, so $\nabla x=\nabla a\odot m$.
+
+### A.7 L2 penalty (Eq.7)
+
+$\frac{\partial}{\partial W}\frac{\lambda}{2}\|W\|_F^2=\lambda W$, so the full
+gradient is $\nabla W_\ell = h_{\ell-1}^\top\delta_\ell+\lambda W_\ell$.
+Biases are not penalised. For plain SGD, one step is
+$W\leftarrow(1-\eta\lambda)W-\eta\,h^\top\delta$, which is why L2 is also called
+weight decay.
+
+### A.8 Full backward pass (Eq.6)
+
+Chaining A.2 → A.3 → A.4 from the output back to the input, with
+$h_0=X$:
+$$\begin{aligned}
+\delta_3&=\tfrac1N(P-Y), & \nabla W_3&=h_2^\top\delta_3+\lambda W_3, & \nabla b_3&=\textstyle\sum_n\delta_{3,n},\\
+\delta_2&=(\delta_3W_3^\top)\odot\mathbf{1}[u_2>0], & \nabla W_2&=h_1^\top\delta_2+\lambda W_2, & \nabla b_2&=\textstyle\sum_n\delta_{2,n},\\
+\delta_1&=(\delta_2W_2^\top)\odot\mathbf{1}[u_1>0], & \nabla W_1&=X^\top\delta_1+\lambda W_1, & \nabla b_1&=\textstyle\sum_n\delta_{1,n}.
+\end{aligned}$$
+With dropout, multiply by the same mask $m_\ell$ right after each
+$\mathbf{1}[u_\ell>0]$. The cost is about twice the forward pass: two matrix
+products per layer instead of one.
+
+### A.9 Why the gradient check works
+
+A Taylor expansion gives
+$L(\theta\pm\epsilon)=L\pm\epsilon L'+\tfrac{\epsilon^2}{2}L''\pm\tfrac{\epsilon^3}{6}L'''+\dots$
+Subtracting the two cancels the even terms:
+$$\frac{L(\theta+\epsilon)-L(\theta-\epsilon)}{2\epsilon}=L'+\tfrac{\epsilon^2}{6}L'''+O(\epsilon^4).$$
+So the truncation error is $O(\epsilon^2)\approx10^{-10}$, where a one-sided
+difference would give $O(\epsilon)$. Round-off adds about $u|L|/\epsilon$, where
+$u$ is the machine precision: $10^{-16}/10^{-5}=10^{-11}$ in float64, but
+$10^{-7}/10^{-5}=10^{-2}$ in float32. That is why the check runs in float64.
+
+**Predicting the mutation result.** If the $1/N$ is dropped, the analytic
+gradient becomes $g^{ana}=Ng$ while $g^{num}=g$, so
+$$\frac{\|Ng-g\|}{\|Ng\|+\|g\|}=\frac{N-1}{N+1}=\frac{15}{17}=0.882\quad(N=16),$$
+which matches the measured 0.88 for every tensor.
+
+
+\newpage
+
+## Appendix B: what went wrong and how it was fixed
+
+This appendix records every mishap from the build. Both appendices are outside
+the 4-page main report.
 
 | Mishap | Cause | Fix |
 |---|---|---|
