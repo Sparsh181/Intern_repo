@@ -1,0 +1,48 @@
+selected on validation: drop_0.2 (mean best val acc 0.9005)
+[final] drop_0.2 seed=0 epochs=30 bs=128 adam{'lr': 0.001} {'dropout': 0.2}
+  epoch   0  train 2.5271/0.1675  val 2.5424/0.1617     0.0s
+  epoch   1  train 0.4076/0.8553  val 0.4078/0.8511     3.3s
+  epoch   2  train 0.3547/0.8724  val 0.3664/0.8647     5.9s
+  epoch   3  train 0.3324/0.8794  val 0.3573/0.8680     7.9s
+  epoch   4  train 0.3012/0.8890  val 0.3242/0.8788    10.0s
+  epoch   5  train 0.2821/0.8969  val 0.3084/0.8872    12.3s
+  epoch   6  train 0.2744/0.8952  val 0.3103/0.8812    14.4s
+  epoch   7  train 0.2596/0.8998  val 0.3053/0.8876    16.5s
+  epoch   8  train 0.2553/0.9037  val 0.3073/0.8845    18.8s
+  epoch   9  train 0.2447/0.9057  val 0.2970/0.8863    21.0s
+  epoch  10  train 0.2347/0.9115  val 0.2945/0.8918    23.2s
+  epoch  11  train 0.2355/0.9085  val 0.2952/0.8901    25.9s
+  epoch  12  train 0.2365/0.9125  val 0.2992/0.8861    28.2s
+  epoch  13  train 0.2189/0.9170  val 0.2869/0.8936    30.4s
+  epoch  14  train 0.2231/0.9140  val 0.2910/0.8933    32.7s
+  epoch  15  train 0.2094/0.9219  val 0.2855/0.8944    34.8s
+  epoch  16  train 0.2134/0.9210  val 0.2989/0.8896    37.2s
+  epoch  17  train 0.1943/0.9268  val 0.2827/0.8970    39.3s
+  epoch  18  train 0.2011/0.9240  val 0.2872/0.8948    41.4s
+  epoch  19  train 0.2009/0.9210  val 0.2983/0.8885    43.4s
+  epoch  20  train 0.1874/0.9299  val 0.2851/0.8954    45.4s
+  epoch  21  train 0.1974/0.9261  val 0.2956/0.8939    47.1s
+  epoch  22  train 0.1818/0.9307  val 0.2879/0.8968    48.5s
+  epoch  23  train 0.1763/0.9347  val 0.2775/0.8958    49.6s
+  epoch  24  train 0.1805/0.9308  val 0.2960/0.8968    50.7s
+  epoch  25  train 0.1883/0.9296  val 0.2973/0.8951    51.8s
+  epoch  26  train 0.1684/0.9373  val 0.2860/0.8961    52.8s
+  epoch  27  train 0.1639/0.9374  val 0.2829/0.8973    53.9s
+  epoch  28  train 0.1638/0.9387  val 0.2854/0.8961    55.1s
+  epoch  29  train 0.1658/0.9365  val 0.2933/0.8973    56.3s
+  epoch  30  train 0.1565/0.9424  val 0.2772/0.9003    57.4s
+
+TEST  loss 0.3208  acc 0.8940   (val 0.9003)
+class        recall  prec    f1
+Shirt        0.727  0.711  0.719
+Pullover     0.801  0.822  0.812
+Coat         0.829  0.793  0.811
+T-shirt/top  0.853  0.859  0.856
+Dress        0.892  0.910  0.901
+Ankle boot   0.956  0.966  0.961
+Sneaker      0.964  0.947  0.955
+Sandal       0.970  0.972  0.971
+Trouser      0.972  0.996  0.984
+Bag          0.976  0.972  0.974
+top confusions: T-shirt/top→Shirt 107, Shirt→T-shirt/top 104, Pullover→Coat 96, Pullover→Shirt 80, Coat→Pullover 77, Coat→Shirt 73
+mean confidence: correct 0.938, wrong 0.682

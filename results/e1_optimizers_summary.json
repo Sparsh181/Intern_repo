@@ -1,0 +1,32 @@
+{
+  "sgd": {
+    "best_val_acc_mean": 0.8920666666666667,
+    "best_val_acc_std": 0.002499777767900343,
+    "final_val_acc_mean": 0.8817333333333334,
+    "final_val_acc_std": 0.008960034722154956,
+    "final_gap_mean": 0.029899999999999965,
+    "diverged": 0,
+    "n_seeds": 3,
+    "wall_time_mean": 56.07916127533335
+  },
+  "sgd_mom": {
+    "best_val_acc_mean": 0.8946333333333333,
+    "best_val_acc_std": 0.0010143416036468554,
+    "final_val_acc_mean": 0.8911000000000001,
+    "final_val_acc_std": 0.0016268579122549684,
+    "final_gap_mean": 0.03356666666666667,
+    "diverged": 0,
+    "n_seeds": 3,
+    "wall_time_mean": 82.48728548099997
+  },
+  "adam": {
+    "best_val_acc_mean": 0.8968666666666666,
+    "best_val_acc_std": 0.0016539514973407101,
+    "final_val_acc_mean": 0.8961,
+    "final_val_acc_std": 0.001283225103661341,
+    "final_gap_mean": 0.0507,
+    "diverged": 0,
+    "n_seeds": 3,
+    "wall_time_mean": 60.81193171133331
+  }
+}

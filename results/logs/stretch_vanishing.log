@@ -1,0 +1,12 @@
+[stretch] sig_xavier: grad norm layer1 2.46e-06  layer11 1.19e+00
+           SGD 5 ep: best val acc 0.1081  diverged=False
+[stretch] sig_big: grad norm layer1 1.19e+00  layer11 6.88e+00
+           SGD 5 ep: best val acc 0.7101  diverged=False
+[stretch] relu_big: grad norm layer1 4.64e+03  layer11 9.18e+03
+           SGD 5 ep: best val acc 0.1220  diverged=True
+[stretch] relu_he: grad norm layer1 1.76e+00  layer11 9.28e-01
+           SGD 5 ep: best val acc 0.8681  diverged=False
+sig_xavier  first/last layer grad ratio 1.97e-06
+sig_big     first/last layer grad ratio 1.65e-01
+relu_big    first/last layer grad ratio 5.26e-01
+relu_he     first/last layer grad ratio 1.97e+00

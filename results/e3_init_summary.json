@@ -1,0 +1,37 @@
+{
+  "zeros": {
+    "best_val_acc_mean": 0.10073333333333333,
+    "best_val_acc_std": 0.001798765008430939,
+    "final_val_acc_mean": 0.0971,
+    "final_val_acc_std": 0.0004898979485566326,
+    "final_gap_mean": 0.004033333333333333,
+    "diverged": 0,
+    "n_seeds": 3,
+    "wall_time_mean": 62.54518427166666
+  },
+  "xavier": {
+    "best_val_acc_mean": 0.8968333333333334,
+    "best_val_acc_std": 0.0017913371790059117,
+    "final_val_acc_mean": 0.8911000000000001,
+    "final_val_acc_std": 0.0019646882704388146,
+    "final_gap_mean": 0.0396333333333333,
+    "diverged": 0,
+    "n_seeds": 3,
+    "wall_time_mean": 79.416914824
+  },
+  "he": {
+    "best_val_acc_mean": 0.8944333333333333,
+    "best_val_acc_std": 0.000543650214343315,
+    "final_val_acc_mean": 0.8908666666666667,
+    "final_val_acc_std": 0.00023570226039548988,
+    "final_gap_mean": 0.04256666666666664,
+    "diverged": 0,
+    "n_seeds": 3,
+    "wall_time_mean": 50.0567028603333
+  },
+  "initial_val_loss": {
+    "zeros": 2.3025851249694824,
+    "xavier": 2.4450697422027585,
+    "he": 2.5875178813934325
+  }
+}
