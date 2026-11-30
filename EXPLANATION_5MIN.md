@@ -92,21 +92,3 @@ from `results/`.
 > "Limits: an MLP has no spatial prior, so a small CNN would beat this by 2–4
 > points. Tuning was one factor at a time, and with three seeds some
 > differences, like dropout vs none, are within noise. I report them that way."
-
----
-
-## If they ask… (backup answers)
-
-| Question | Short answer |
-|---|---|
-| Why fuse softmax and cross-entropy? | The gradient becomes p − y, which is simple and stable. It avoids the full Jacobian and dividing by tiny p. The forward pass uses log-sum-exp so large logits don't overflow. |
-| Why float64 for the gradient check? | float32 rounding with ε = 1e-5 gives errors around 1e-3, which would hide real bugs. |
-| Why is the initial loss 2.45–2.61, not 2.30? | Xavier/He make the logits std ≈ 1, not 0. The expected loss is about ln 10 + Var/2. Shrinking the last layer to near zero gives exactly ln 10, and there is a test for that. |
-| Why does Adam's first step ≈ η? | Bias correction makes m̂ ≈ g and v̂ ≈ g², so the step is about η·g/\|g\| = η·sign(g). |
-| Inverted dropout? | It scales by 1/(1−p) at train time, so evaluation needs no change. |
-| Why He for ReLU? | ReLU zeroes half the inputs, so variance 2/n_in keeps the activation variance constant per layer (gain ≈ 1). |
-| What went wrong along the way? | See `report/supplementary.pdf`, Appendix B. Highlights: a test expected the wrong initial loss; Adam at η = 10⁶ didn't diverge (its step is ~η·sign(g)); a half-written results file crashed a restart, now fixed with atomic writes. |
-| How would you improve it? | A CNN, a learning-rate schedule, augmentation, more seeds, and a joint hyperparameter search. |
-
-**Reproduce everything:** `pip install -r requirements.txt && python -m pytest -q`,
-then the commands in `README.md`.
