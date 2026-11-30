@@ -105,7 +105,7 @@ from `results/`.
 | Why does Adam's first step ≈ η? | Bias correction makes m̂ ≈ g and v̂ ≈ g², so the step is about η·g/\|g\| = η·sign(g). |
 | Inverted dropout? | It scales by 1/(1−p) at train time, so evaluation needs no change. |
 | Why He for ReLU? | ReLU zeroes half the inputs, so variance 2/n_in keeps the activation variance constant per layer (gain ≈ 1). |
-| What went wrong along the way? | See the report appendix. Highlights: a test expected the wrong initial loss; Adam at η = 10⁶ didn't diverge (its step is ~η·sign(g)); a half-written results file crashed a restart, now fixed with atomic writes. |
+| What went wrong along the way? | See `report/supplementary.pdf`, Appendix B. Highlights: a test expected the wrong initial loss; Adam at η = 10⁶ didn't diverge (its step is ~η·sign(g)); a half-written results file crashed a restart, now fixed with atomic writes. |
 | How would you improve it? | A CNN, a learning-rate schedule, augmentation, more seeds, and a joint hyperparameter search. |
 
 **Reproduce everything:** `pip install -r requirements.txt && python -m pytest -q`,

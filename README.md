@@ -92,6 +92,24 @@ retrains it with seed 0 (the same recipe as that E4 run), saves
 python experiments/stretch_vanishing.py  # -> results/stretch_vanishing.png/.json
 ```
 
+## Training budget (epochs)
+
+One epoch is one pass over the 50,000 training images: 391 mini-batches of 128.
+
+| Run | Epochs per run | Runs | Epochs where the best val acc was reached |
+|---|---|---|---|
+| E1 optimizers | 20 | 3 configs × 3 seeds | 14–20 |
+| E2 learning-rate sweep | 15 | 10 learning rates × 1 seed | 9–15 |
+| E3 initialisation | 15 | 3 inits × 3 seeds | 12–14 (zeros: 1, never learns) |
+| E4 regularisation | 30 | 5 configs × 3 seeds | 18–30 |
+| **Final model** (dropout 0.2, Adam 1e-3) | **30** | 1 | **30** |
+| Stretch (10-layer nets, SGD) | 5 | 4 | the exploding ReLU net diverged in epoch 1 |
+| `--quick` smoke tests | 1 (on 2k samples) | | |
+
+In total about 960 full epochs. The final model's best validation accuracy
+came at its last epoch (30), so a few more epochs might add a little; most
+E4 runs peaked between epochs 22 and 30.
+
 ## Results (seeds 0–2, best validation accuracy)
 
 | | |
@@ -106,19 +124,20 @@ python experiments/stretch_vanishing.py  # -> results/stretch_vanishing.png/.jso
 
 ## Report
 
-`report/report.pdf` (4 pages + Appendix A: full gradient derivation, Appendix B: mishaps and fixes), built from `report/report.md`:
+- `report/report.pdf`: the report, 4 pages (approach, derivation, gradient
+  check, experiments, error analysis, stretch, limitations).
+- `report/supplementary.pdf`: a separate companion, not part of the 4 pages.
+  Appendix A has the full step-by-step gradient derivation. Appendix B lists
+  what went wrong during the build and how each problem was fixed.
 
-```bash
-cd report && pandoc report.md -o report.pdf --pdf-engine=pdflatex --resource-path=.:.. \
-  -H unicode.tex -V geometry:margin=1.3cm -V fontsize=10pt -V colorlinks
-```
+Both are built from their `.md` sources with `report/build.sh` (needs pandoc and pdflatex).
 
 ## Status
 
 - [x] Phase 0 — setup, seeding helpers
 - [x] Phase 1 — data loading, preprocessing, split, batching
 - [x] Phase 2 — layers (Linear, ReLU, Sigmoid, Dropout, Softmax+CE, Sequential with L2)
-- [x] Phase 3 — gradient derivation (report §2 summary, full derivation in Appendix A; equation refs in `nn/layers.py`)
+- [x] Phase 3 — gradient derivation (report §2; full step-by-step version in `report/supplementary.pdf`; equation refs in `nn/layers.py`)
 - [x] Phase 4 — numerical gradient check
 - [x] Phase 5–7 — model/init, SGD/Adam, training loop with best-val checkpoint
 - [x] Phase 8 — experiments E1–E4
