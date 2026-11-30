@@ -8,7 +8,7 @@ combined softmax + cross-entropy output, written in NumPy only
 Parameters and gradients are dicts, so the optimisers (SGD with optional
 momentum, Adam) loop over them generically and update in place. All randomness
 (init, shuffling, dropout masks) flows from explicit `np.random.Generator`
-objects. With the same seed, a run gives the same numbers.
+objects: same seed + thread count = identical run (App. B).
 
 Data: the official 60k training set is split at random (seed 42) into **50k
 train / 10k validation**. The 10k test set is touched once, for the final
@@ -377,5 +377,6 @@ the 4-page main report.
 | `--quick` plots crashed | 16 iterations is less than the 50-step smoothing window, giving an empty array | The window shrinks to at most a quarter of the run |
 | Session cut off mid-experiment | Connection lost | Runs are saved one file each and skipped if already done, so scripts resume where they stopped |
 | Runtime estimate off by about 4× (planned 1¾ h, took 25 min) | Timed one epoch (6.7 s) while the CPU was shared; alone it is about 1 s | Run time is now quoted from measured wall time (README) |
+| Final result first did not reproduce from a fresh GitHub clone (89.31% vs 89.40%) | BLAS thread count (12 vs 6) changes the float32 summation order. Runs match for 2 epochs, then drift | Confirmed: with 6 threads the clone gives exactly 89.40%. README now records the thread counts, and the "same seed, same numbers" claim is qualified |
 | Wrong prediction: sigmoid + N(0,1) would vanish | Large ‖W‖ cancels σ′ ≤ 0.25 | Kept and reported in §6 |
 | Report drafts: 7 pages, a mis-attributed number, an overstated claim | The "Sandal→Sneaker 324" count came from the 1-epoch/2k-sample smoke run. "Initial loss ≈ ln 10" overstated the measured 2.45–2.61. Figures were sized too large | Corrected both claims after checking against the saved results. Resized figures to fit 4 pages |

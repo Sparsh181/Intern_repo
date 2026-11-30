@@ -163,8 +163,9 @@ FINAL = dict(epochs=30, batch_size=128, opt="adam", opt_kw=dict(lr=1e-3), seed=0
 def run_final(name: str, model_kw: dict, quick: bool = False):
     """Train (or reload) the final model: E4 recipe, seed 0, best-val weights.
 
-    With the same seed this reproduces the seed-0 run of that E4 arm exactly;
-    weights go to results/final_model.npz so the analysis can be re-run cheaply.
+    Same recipe and seed as the seed-0 run of that E4 arm. It is bit-identical
+    only with the same BLAS thread count (float32 summation order), see README.
+    Weights go to results/final_model.npz so the analysis can be re-run cheaply.
     """
     root = os.path.join(RESULTS_DIR, "quick") if quick else RESULTS_DIR
     wpath = os.path.join(root, "final_model.npz")

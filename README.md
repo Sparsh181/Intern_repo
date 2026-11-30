@@ -29,7 +29,19 @@ python -m pytest -q
 ## Reproducibility
 
 All randomness goes through an explicit `np.random.Generator` created by
-`nn.utils.make_rng(seed)`; the default seed is `42`. No global `np.random` calls.
+`nn.utils.make_rng(seed)`. The data split uses seed `42`, and model runs use seeds
+`0, 1, 2`. There are no global `np.random` calls.
+
+**Thread count matters for exact numbers.** Results are bit-for-bit identical
+for the same seed *and* the same number of BLAS threads. A different thread
+count changes the order float32 sums are added in. Runs then agree for the
+first epochs and drift apart slightly after that (about ±0.1% accuracy). To
+reproduce the reported numbers exactly, use the thread counts below:
+
+| Step | Threads used |
+|---|---|
+| E1–E4 | `OMP_NUM_THREADS=3` |
+| final model (`error_analysis.py`) | `OMP_NUM_THREADS=6`, which gives test 89.40%. With all 12 cores: 89.31% |
 
 ## Gradient check
 
@@ -65,11 +77,11 @@ done; wait
 ## Final model and error analysis (Phase 9)
 
 ```bash
-python experiments/error_analysis.py     # needs results/e4_regularization_summary.json
+OMP_NUM_THREADS=6 python experiments/error_analysis.py   # needs results/e4_regularization_summary.json
 ```
 
 Picks the E4 configuration with the best mean **validation** accuracy,
-retrains it with seed 0 (identical to that E4 run), saves
+retrains it with seed 0 (the same recipe as that E4 run), saves
 `results/final_model.npz`, and evaluates the test set once. Writes
 `results/error_analysis.json`, `confusion_matrix.png`, `misclassified.png`,
 `confident_mistakes.png`.

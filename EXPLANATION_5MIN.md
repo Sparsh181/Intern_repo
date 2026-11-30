@@ -33,7 +33,8 @@ from `results/`.
 > purpose. Removing the divide-by-N gives an error of 0.88, which is exactly the
 > (N−1)/(N+1) you'd predict for a batch of 16. So the checker can tell right
 > from wrong. Two more sanity gates: the network overfits 100 samples to 100%,
-> and the same seed gives identical runs."
+> and the same seed gives identical runs (with the same number of CPU
+> threads; a different thread count changes the float32 rounding slightly)."
 
 ## 3. Key results (1:40 – 3:20)
 
