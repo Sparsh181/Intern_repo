@@ -2,29 +2,112 @@
 
 Intern take-home, Problem A. See `PLAN.md` for the full phase plan.
 
-## Setup
+## How to run
+
+**Requirements:** Python 3.10 or newer (tested on 3.13). It runs on CPU only,
+no GPU needed. The first run needs internet access to download Fashion-MNIST
+(about 30 MB). Commands below are for Linux/macOS, run from the repository root.
+
+### 1. Get the code and install
 
 ```bash
+git clone https://github.com/Sparsh181/Intern_repo.git
+cd Intern_repo
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt    # numpy, matplotlib, pytest
 ```
 
-## Data
+### 2. Download the data and check it
 
 ```bash
-python experiments/show_samples.py   # downloads Fashion-MNIST to data/, saves results/samples.png
+python experiments/show_samples.py
 ```
+
+This downloads the four Fashion-MNIST files into `data/`, checks their MD5
+checksums and saves a labelled image grid to `results/samples.png`. Every
+other script also downloads the data automatically if it is missing, so this
+step is optional.
+
+### 3. Run the tests (about 10 s)
+
+```bash
+python -m pytest -q                # expect: 74 passed
+```
+
+### 4. Reproduce the results
+
+The results of every training run are committed under `results/runs/`.
+Choose one of the three paths below.
+
+**A. Redraw everything from the saved results (about 2 min, no retraining)**
+
+```bash
+python experiments/run_gradcheck.py                    # gradient check -> results/gradcheck.json
+for e in e1_optimizers e2_lr_sweep e3_init e4_regularization; do
+  python experiments/$e.py --plot-only                 # plots + summaries from saved runs
+done
+OMP_NUM_THREADS=6 python experiments/error_analysis.py # retrains final model (~1 min), test acc 89.40%
+python experiments/stretch_vanishing.py                # vanishing/exploding gradients (~1 min)
+```
+
+**B. Retrain everything from scratch (about 30 min on 12 cores)**
+
+A script **reuses** any run whose JSON already exists, so delete the saved
+runs first:
+
+```bash
+rm -rf results/runs results/final_model.npz
+mkdir -p results/logs
+for e in e1_optimizers e2_lr_sweep e3_init e4_regularization; do
+  OMP_NUM_THREADS=3 python experiments/$e.py > results/logs/$e.log 2>&1 &
+done; wait                                             # the four experiments in parallel
+OMP_NUM_THREADS=6 python experiments/error_analysis.py # selects the best E4 config on validation
+python experiments/stretch_vanishing.py
+```
+
+The thread counts match the original runs, so the numbers come out identical
+(see Reproducibility below). Without them, results may differ by about 0.1%.
+
+**C. Smoke test: does every script run? (about 1 min each)**
+
+```bash
+for e in e1_optimizers e2_lr_sweep e3_init e4_regularization; do
+  python experiments/$e.py --quick                     # 1 epoch on 2k samples, writes to results/quick/
+done
+python experiments/error_analysis.py --quick
+python experiments/stretch_vanishing.py --quick
+```
+
+### 5. Outputs
+
+| File | What it shows |
+|---|---|
+| `results/gradcheck.json` | relative error per weight/bias tensor, plus the deliberately broken run |
+| `results/e1_optimizers.png` … `e4_regularization.png` | experiment plots; `*_summary.json` has the numbers |
+| `results/confusion_matrix.png`, `misclassified.png`, `confident_mistakes.png` | error analysis |
+| `results/error_analysis.json` | test accuracy, per-class recall/precision, top confusions |
+| `results/stretch_vanishing.png` | gradient norm per layer, deep sigmoid vs ReLU |
+| `report/report.pdf`, `report/supplementary.pdf` | the report; rebuild with `report/build.sh` (needs pandoc + pdflatex) |
+
+### Code layout
+
+| Path | Contents |
+|---|---|
+| `nn/data.py` | download, IDX parsing, train/val split, mini-batch iterator |
+| `nn/layers.py` | Linear, ReLU, Sigmoid, Dropout, Softmax+CE, Sequential (forward/backward) |
+| `nn/init.py`, `nn/model.py` | zeros/Xavier/He init; `build_mlp` |
+| `nn/optim.py` | SGD (+momentum), Adam |
+| `nn/train.py` | training loop, evaluation, best-validation checkpoint |
+| `nn/gradcheck.py` | centred finite-difference gradient check |
+| `experiments/` | one script per experiment; shared helpers in `common.py` |
+| `tests/` | pytest suite, one file per phase |
+
+## Data details
 
 Files are fetched from the official Fashion-MNIST mirrors and verified by MD5.
 Split: 50,000 train / 10,000 validation (random, seed 42) / 10,000 official test.
 Pixels are flattened to 784 features and scaled to [0, 1].
-
-## Tests
-
-```bash
-python -m pytest -q
-```
 
 ## Reproducibility
 
@@ -42,12 +125,6 @@ reproduce the reported numbers exactly, use the thread counts below:
 |---|---|
 | E1–E4 | `OMP_NUM_THREADS=3` |
 | final model (`error_analysis.py`) | `OMP_NUM_THREADS=6`, which gives test 89.40%. With all 12 cores: 89.31% |
-
-## Gradient check
-
-```bash
-python experiments/run_gradcheck.py      # -> results/gradcheck.json
-```
 
 ## Experiments (Phase 8)
 
