@@ -1,12 +1,12 @@
 # 5-Minute Explanation: Neural Network From Scratch
 
-A script to speak from, at about 140 words a minute. Times are cumulative.
+A script to speak from.
 Show the figure named in each section while you talk. Every number here comes
 from `results/`.
 
 ---
 
-## 1. The problem (0:00 – 0:40)
+## 1. The problem
 
 > "I built a neural network for Fashion-MNIST using only NumPy: no PyTorch, no
 > autograd. It's a two-hidden-layer MLP, 784 → 256 → 128 → 10, about 235
@@ -17,7 +17,7 @@ from `results/`.
 > and 10k validation, made every choice on validation, and evaluated the test
 > set exactly once at the end."
 
-## 2. How I proved it's correct (0:40 – 1:40)
+## 2. How I proved it's correct
 
 **Show:** the gradient-check table (report §3).
 
@@ -36,7 +36,7 @@ from `results/`.
 > and the same seed gives identical runs (with the same number of CPU
 > threads; a different thread count changes the float32 rounding slightly)."
 
-## 3. Key results (1:40 – 3:20)
+## 3. Key results
 
 **Show:** E1 plot, then E4 plot.
 
@@ -61,7 +61,7 @@ from `results/`.
 > **Final model:** dropout 0.2, picked on validation, gets **89.4% on the test
 > set**."
 
-## 4. Error analysis, the most interesting part (3:20 – 4:15)
+## 4. Error analysis, the most interesting part
 
 **Show:** confusion matrix and misclassified grid.
 
@@ -76,7 +76,7 @@ from `results/`.
 > label problems: a 'boot' image that shows a pair of shoes, and a 'T-shirt'
 > that's a crop top."
 
-## 5. Stretch + biggest insight (4:15 – 4:45)
+## 5. Stretch + biggest insight
 
 **Show:** stretch plot (left panel).
 
@@ -87,7 +87,7 @@ from `results/`.
 > sigmoid weights to vanish even faster, but the big weights cancel the small
 > derivative. I kept that in the report."
 
-## 6. Limitations (4:45 – 5:00)
+## 6. Limitations
 
 > "Limits: an MLP has no spatial prior, so a small CNN would beat this by 2–4
 > points. Tuning was one factor at a time, and with three seeds some
