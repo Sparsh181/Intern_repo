@@ -26,39 +26,45 @@ Notation: one sample with logits $z\in\mathbb{R}^{K}$ and one-hot label $y$.
 For a mini-batch of $N$ samples the loss is averaged, which divides every
 gradient by $N$.
 
-**(Eq.1) Softmax.** $p_i = e^{z_i}/\sum_j e^{z_j}$, whose Jacobian is
-$\partial p_i/\partial z_k = p_i(\delta_{ik} - p_k)$.
+**(Eq.1) Softmax Jacobian.** $p_i = e^{z_i}/S$ with $S=\sum_j e^{z_j}$ and
+$\partial S/\partial z_k=e^{z_k}$. By the quotient rule,
+$$\frac{\partial p_i}{\partial z_k}=\frac{\delta_{ik}e^{z_i}S-e^{z_i}e^{z_k}}{S^2}=p_i(\delta_{ik}-p_k).$$
 
-**(Eq.2) Cross-entropy.** $L = -\sum_i y_i \log p_i$.
+**(Eq.2) Cross-entropy.** $L = -\sum_i y_i \log p_i$, so $\partial L/\partial p_i=-y_i/p_i$.
 
-**(Eq.3) Softmax + CE together.**
-$$\frac{\partial L}{\partial z_k} = -\sum_i \frac{y_i}{p_i}\,p_i(\delta_{ik}-p_k)
+**(Eq.3) Gradient w.r.t. the logits.** Every $p_i$ depends on $z_k$, so the
+chain rule sums over $i$:
+$$\frac{\partial L}{\partial z_k} =\sum_i\frac{\partial L}{\partial p_i}\frac{\partial p_i}{\partial z_k}= -\sum_i \frac{y_i}{p_i}\,p_i(\delta_{ik}-p_k)
 = -y_k + p_k\sum_i y_i = p_k - y_k ,$$
-using $\sum_i y_i = 1$. For the batch mean this becomes $\delta^{(3)} = (P - Y)/N$.
-Fusing the two layers avoids forming the Jacobian and dividing by a small
-$p_i$. The forward pass computes $\log p$ with the log-sum-exp trick
+using $\sum_i y_i = 1$. For the batch mean this becomes $\delta_3 = (P - Y)/N$.
+The $1/p_i$ cancels exactly, so fusing the two layers avoids dividing by a
+small $p_i$. The forward pass computes $\log p$ with the log-sum-exp trick
 (subtract the row max), so logits like $[1000, 0, -1000]$ give no `nan`.
 
-**(Eq.4) Linear layer** $z = hW + b$, where $h$ is $N\times n_{in}$:
-$\partial L/\partial W = h^\top\delta$, $\partial L/\partial b = \sum_n \delta_n$, and
-$\partial L/\partial h = \delta W^\top$.
+**(Eq.4) Linear layer** $z_{nj}=\sum_i h_{ni}W_{ij}+b_j$. With
+$\delta_{nj}=\partial L/\partial z_{nj}$, summing over the batch gives
+$\partial L/\partial W_{ij}=\sum_n h_{ni}\delta_{nj}$, i.e. $\nabla W = h^\top\delta$;
+$\nabla b=\sum_n\delta_n$; and $\partial L/\partial h_{ni}=\sum_j\delta_{nj}W_{ij}$, i.e. $\nabla h = \delta W^\top$.
 
-**(Eq.5) ReLU** $a=\max(0,u)$: $\partial L/\partial u = \partial L/\partial a \odot \mathbf{1}[u>0]$,
-taking the subgradient 0 at $u=0$.
+**(Eq.5) Backprop through ReLU.** $a_j=\max(0,u_j)$ depends only on $u_j$, so
+the Jacobian is diagonal, $\partial a_j/\partial u_k=\delta_{jk}\mathbf{1}[u_j>0]$, and
+$$\frac{\partial L}{\partial u_k}=\sum_j\frac{\partial L}{\partial a_j}\frac{\partial a_j}{\partial u_k}
+=\frac{\partial L}{\partial a_k}\mathbf{1}[u_k>0]\quad\Longrightarrow\quad\nabla u=\nabla a\odot\mathbf{1}[u>0],$$
+taking the subgradient 0 at $u=0$. Units that are off pass no gradient back.
 
-**(Eq.6) Full backward pass** for $h_1=\text{ReLU}(XW_1+b_1)$,
-$h_2=\text{ReLU}(h_1W_2+b_2)$ and $z=h_2W_3+b_3$:
+**(Eq.6) Full backward pass** for $h_1=\text{ReLU}(u_1)$, $u_1=XW_1+b_1$,
+$h_2=\text{ReLU}(u_2)$, $u_2=h_1W_2+b_2$, and $z=h_2W_3+b_3$:
 $$\delta_3=\tfrac{1}{N}(P-Y),\quad \nabla W_3=h_2^\top\delta_3;\qquad
-\delta_2=(\delta_3W_3^\top)\odot\mathbf{1}[h_2>0],\quad \nabla W_2=h_1^\top\delta_2;$$
-$$\delta_1=(\delta_2W_2^\top)\odot\mathbf{1}[h_1>0],\quad \nabla W_1=X^\top\delta_1;\qquad
+\delta_2=(\delta_3W_3^\top)\odot\mathbf{1}[u_2>0],\quad \nabla W_2=h_1^\top\delta_2;$$
+$$\delta_1=(\delta_2W_2^\top)\odot\mathbf{1}[u_1>0],\quad \nabla W_1=X^\top\delta_1;\qquad
 \nabla b_\ell=\textstyle\sum_n\delta_{\ell,n}.$$
 
 **(Eq.7) L2 penalty.** Adding $\frac{\lambda}{2}\sum_\ell\|W_\ell\|_F^2$ to the
 loss adds $\lambda W_\ell$ to $\nabla W_\ell$. Biases are not penalised.
 
 Each equation number appears as a comment on the line of `nn/layers.py`
-that implements it. The full step-by-step derivation is in
-`report/supplementary.pdf` (Appendix A).
+that implements it. Sigmoid, dropout and the gradient-check error analysis
+are derived in `report/supplementary.pdf` (Appendix A).
 
 ## 3. Proof of correctness: numerical gradient check
 
@@ -67,15 +73,15 @@ $g^{num}_i=[L(\theta_i+\epsilon)-L(\theta_i-\epsilon)]/2\epsilon$ with
 $\epsilon=10^{-5}$ is compared with backprop through the relative error
 $\|g^{ana}-g^{num}\|/(\|g^{ana}\|+\|g^{num}\|)$, per tensor. The check uses
 float64 and dropout off, so the loss is deterministic
-(`python experiments/run_gradcheck.py`). "Small" is 784-32-16-10 and "full" is
-784-256-128-10.
+(`python experiments/run_gradcheck.py`). "Small" is 784-32-16-10 (every entry); "full" is
+784-256-128-10 (200 random entries per tensor); L2 uses λ=1e-3.
 
 | Net (batch 16) | W1 | b1 | W2 | b2 | W3 | b3 |
 |---|---|---|---|---|---|---|
-| small, all entries | 1.6e-10 | 6.7e-11 | 1.0e-10 | 4.0e-11 | 1.1e-10 | 4.7e-11 |
-| small, all, L2 1e-3 | 3.0e-10 | 1.1e-10 | 1.8e-10 | 7.5e-11 | 1.5e-10 | 8.6e-11 |
-| full, 200/tensor, L2 | 6.7e-10 | 3.7e-10 | 6.2e-10 | 2.5e-10 | 1.5e-10 | 9.7e-11 |
-| mutation: no `/N` | 0.88 | 0.88 | 0.88 | 0.88 | 0.88 | 0.88 |
+| small | 1.6e-10 | 6.7e-11 | 1.0e-10 | 4.0e-11 | 1.1e-10 | 4.7e-11 |
+| small, L2 | 3.0e-10 | 1.1e-10 | 1.8e-10 | 7.5e-11 | 1.5e-10 | 8.6e-11 |
+| full, L2 | 6.7e-10 | 3.7e-10 | 6.2e-10 | 2.5e-10 | 1.5e-10 | 9.7e-11 |
+| bug: no /N | 0.88 | 0.88 | 0.88 | 0.88 | 0.88 | 0.88 |
 
 All errors are below 1e-9, well under the 1e-7 target. The mutation row shows
 the checker is not trivially passing: removing a single `/N` (batch size 16)
@@ -91,7 +97,7 @@ only). The seed-to-seed std is 0.1–0.3%, so differences smaller than about
 
 ### E1: SGD vs Adam (20 epochs)
 
-![E1: training loss per iteration and validation accuracy, mean ± std over 3 seeds.](../results/e1_optimizers.png){width=70%}
+![E1: training loss per iteration and validation accuracy, mean ± std over 3 seeds.](../results/e1_optimizers.png){width=64%}
 
 | Optimizer | best val acc | final val acc | train−val gap |
 |---|---|---|---|
@@ -108,7 +114,7 @@ overfits more (5.1% gap), which leads into E4.
 
 ### E2: Learning-rate sweep (15 epochs)
 
-![E2: best validation accuracy vs learning rate, and loss curves per learning rate.](../results/e2_lr_sweep.png){width=82%}
+![E2: best validation accuracy vs learning rate, and loss curves per learning rate.](../results/e2_lr_sweep.png){width=68%}
 
 Both optimisers show the expected inverted U. Adam is flat across a wide range
 (88.4–89.5% from 1e-4 to 1e-2, best at **1e-3**). SGD is much more sensitive.
@@ -137,7 +143,7 @@ compound, so He's advantage needs depth (see §6).
 
 ### E4: Regularisation (30 epochs)
 
-![E4: training and validation accuracy and the generalisation gap.](../results/e4_regularization.png){width=82%}
+![E4: training and validation accuracy and the generalisation gap.](../results/e4_regularization.png){width=68%}
 
 | Config | best val acc | final train−val gap |
 |---|---|---|
@@ -163,8 +169,8 @@ epoch's weights (seed 0, best epoch 30). **Test accuracy is 89.40%** (loss
 only (`python experiments/error_analysis.py`).
 
 \begin{figure}[t]\centering
-\includegraphics[width=0.44\textwidth]{../results/confusion_matrix.png}\hfill
-\includegraphics[width=0.54\textwidth]{../results/misclassified.png}
+\includegraphics[width=0.40\textwidth]{../results/confusion_matrix.png}\hfill
+\includegraphics[width=0.48\textwidth]{../results/misclassified.png}
 \caption{Left: test confusion matrix. Right: the five most-confused pairs, most confident errors first.}
 \end{figure}
 
@@ -186,21 +192,19 @@ dominate in a barely trained model (1 epoch on 2k samples: Sandal→Sneaker 324)
   collar, buttons, a zip or the texture, all small local features.
 - **No spatial prior in an MLP.** The network sees 784 independent inputs. It
   has no convolution, weight sharing or translation invariance, so it has to
-  learn "buttons down the middle" separately for every pixel position. That is
-  exactly the kind of feature it is worst at.
+  learn "buttons down the middle" separately for every pixel position.
 - **Shirt is defined by exclusion.** It overlaps with all three neighbours,
   which is why it has both the lowest recall and the lowest precision.
 - **Label noise and ambiguity.** The most confidently wrong predictions (17%
   of errors have confidence > 0.9; `results/confident_mistakes.png`) include a
   "Boot" image showing a pair of shoes, a "T-shirt" that is a crop top and a
-  "Trouser" that looks like a jumpsuit. Some of these labels are debatable even
-  for a human.
+  "Trouser" that looks like a jumpsuit, labels a human could dispute.
 - **Calibration.** Mean confidence is 0.94 on correct predictions and 0.68 on
   wrong ones, so confidence is informative but not reliable.
 
 ## 6. Stretch: vanishing and exploding gradients
 
-![Stretch: per-layer gradient norms at init (log scale) and SGD training.](../results/stretch_vanishing.png){width=82%}
+![Stretch: per-layer gradient norms at init (log scale) and SGD training.](../results/stretch_vanishing.png){width=68%}
 
 A deeper network, 784 → 10×128 → 10, with gradient norms measured at
 initialisation (3 seeds) and then 5 epochs of plain SGD with η=0.05. Adam would
@@ -233,6 +237,5 @@ saturated.
   the Shirt/Coat/Pullover errors are exactly what convolutions address.
 - Tuning covered one axis at a time with fixed epoch budgets: no joint search,
   learning-rate schedule or data augmentation.
-- Only 3 seeds (1 for E2). Dropout 0.2 vs none and Xavier vs He are within
-  noise, and are reported that way.
-- Training metrics use a fixed 10k-sample subset of the training set, in eval mode.
+- Only 3 seeds (1 for E2), so dropout 0.2 vs none and Xavier vs He are within
+  noise. Training metrics use a fixed 10k-sample subset, in eval mode.

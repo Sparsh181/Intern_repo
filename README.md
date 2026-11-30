@@ -137,7 +137,7 @@ Both are built from their `.md` sources with `report/build.sh` (needs pandoc and
 - [x] Phase 0 — setup, seeding helpers
 - [x] Phase 1 — data loading, preprocessing, split, batching
 - [x] Phase 2 — layers (Linear, ReLU, Sigmoid, Dropout, Softmax+CE, Sequential with L2)
-- [x] Phase 3 — gradient derivation (report §2; full step-by-step version in `report/supplementary.pdf`; equation refs in `nn/layers.py`)
+- [x] Phase 3 — gradient derivation, step by step in report §2 (softmax Jacobian, softmax+CE → p−y, linear, ReLU, full backward pass, L2); extras (sigmoid, dropout, gradient-check error) in `report/supplementary.pdf`
 - [x] Phase 4 — numerical gradient check
 - [x] Phase 5–7 — model/init, SGD/Adam, training loop with best-val checkpoint
 - [x] Phase 8 — experiments E1–E4
